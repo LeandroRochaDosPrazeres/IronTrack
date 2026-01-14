@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore, useWorkoutStore, useTrainingStore } from '@/stores'
 import { db } from '@/lib/db'
-import { Button, Card, StatCard, PlayIcon, FireIcon, TrophyIcon, CalendarIcon, PlusIcon } from '@/components/ui'
+import { Card, StatCard, PlayIcon, FireIcon, TrophyIcon, CalendarIcon, PlusIcon } from '@/components/ui'
 
 export const Home: React.FC = () => {
     const navigate = useNavigate()

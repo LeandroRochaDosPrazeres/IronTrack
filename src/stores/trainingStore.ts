@@ -276,7 +276,7 @@ export const useTrainingStore = create<TrainingState>()(
             },
 
             addExerciseToWorkout: (exercise: any) => {
-                const { exercises, sets } = get()
+                const { exercises } = get()
 
                 // If already added, just switch to it?
                 // Or allow duplicates? For simplicity, avoid duplicates for now or logic gets complex
