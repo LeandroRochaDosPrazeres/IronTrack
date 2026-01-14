@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore, useWorkoutStore, useTrainingStore } from '@/stores'
 import { db } from '@/lib/db'
-import { Button, Card, StatCard, PlayIcon, FireIcon, TrophyIcon, CalendarIcon } from '@/components/ui'
+import { Button, Card, StatCard, PlayIcon, FireIcon, TrophyIcon, CalendarIcon, PlusIcon } from '@/components/ui'
 
 export const Home: React.FC = () => {
     const navigate = useNavigate()
     const { user } = useAuthStore()
-    const { activeProgram, loadPrograms } = useWorkoutStore()
-    const { isWorkoutActive } = useTrainingStore()
+    const { activeProgram, loadPrograms, createProgram, createTemplate, setActiveProgramById } = useWorkoutStore()
+    const { isWorkoutActive, startWorkout } = useTrainingStore()
     const [monthlyWorkouts, setMonthlyWorkouts] = useState(0)
     const [streak, setStreak] = useState(0)
 
@@ -70,6 +70,28 @@ export const Home: React.FC = () => {
         if (hour < 12) return 'Bom dia'
         if (hour < 18) return 'Boa tarde'
         return 'Boa noite'
+    }
+
+    const handleQuickStart = async () => {
+        const userId = user?.id || 'local-guest-user'
+        // Iniciar treino sem template e sem exercícios iniciais
+        await startWorkout(userId, 'quick-start', [])
+        navigate('/training')
+    }
+
+    const handleLoadExample = async () => {
+        const userId = user?.id || 'local-guest-user'
+
+        // Criar Programa PPL
+        const program = await createProgram(userId, 'PPL - Push Pull Legs', 'Divisão clássica para hipertrofia: Empurrar, Puxar e Pernas.')
+
+        // Criar Templates
+        await createTemplate(program.id, 'Treino A - Empurrar (Push)')
+        await createTemplate(program.id, 'Treino B - Puxar (Pull)')
+        await createTemplate(program.id, 'Treino C - Pernas (Legs)')
+
+        // Definir como ativo
+        await setActiveProgramById(program.id)
     }
 
     const userName = user?.user_metadata?.name || 'Atleta'
@@ -154,18 +176,82 @@ export const Home: React.FC = () => {
                 </section>
             ) : (
                 <section className="mb-lg">
-                    <Card style={{ textAlign: 'center', padding: 'var(--spacing-xl)' }}>
-                        <TrophyIcon size={48} className="text-accent" />
-                        <h3 style={{ marginTop: 'var(--spacing-md)', marginBottom: 'var(--spacing-sm)' }}>
-                            Nenhum programa ativo
-                        </h3>
-                        <p className="text-secondary" style={{ marginBottom: 'var(--spacing-lg)' }}>
-                            Crie seu primeiro programa de treino para começar
-                        </p>
-                        <Button onClick={() => navigate('/workouts')}>
-                            Criar Programa
-                        </Button>
-                    </Card>
+                    <h2 style={{ fontSize: 'var(--font-size-xl)', marginBottom: 'var(--spacing-md)' }}>
+                        Comece Agora
+                    </h2>
+                    <div style={{ display: 'grid', gap: 'var(--spacing-md)' }}>
+                        {/* Opção 1: Treino Rápido */}
+                        <Card onClick={handleQuickStart} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+                            <div style={{
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: 'var(--radius-full)',
+                                background: 'rgba(255, 80, 0, 0.1)',
+                                color: 'var(--color-accent)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}>
+                                <PlayIcon size={20} />
+                            </div>
+                            <div>
+                                <h3 style={{ fontSize: 'var(--font-size-md)', marginBottom: '2px' }}>
+                                    Treino Rápido
+                                </h3>
+                                <p className="text-secondary" style={{ fontSize: 'var(--font-size-xs)' }}>
+                                    Comece sem ficha e adicione exercícios
+                                </p>
+                            </div>
+                        </Card>
+
+                        {/* Opção 2: Carregar Exemplo */}
+                        <Card onClick={handleLoadExample} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+                            <div style={{
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: 'var(--radius-full)',
+                                background: 'rgba(52, 199, 89, 0.1)',
+                                color: 'var(--color-success)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}>
+                                <TrophyIcon size={20} />
+                            </div>
+                            <div>
+                                <h3 style={{ fontSize: 'var(--font-size-md)', marginBottom: '2px' }}>
+                                    Carregar Exemplo (PPL)
+                                </h3>
+                                <p className="text-secondary" style={{ fontSize: 'var(--font-size-xs)' }}>
+                                    Adiciona um programa pronto para usar
+                                </p>
+                            </div>
+                        </Card>
+
+                        {/* Opção 3: Criar Personalizado */}
+                        <Card onClick={() => navigate('/workouts')} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+                            <div style={{
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: 'var(--radius-full)',
+                                background: 'var(--color-bg-tertiary)',
+                                color: 'var(--color-text-primary)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}>
+                                <PlusIcon size={20} />
+                            </div>
+                            <div>
+                                <h3 style={{ fontSize: 'var(--font-size-md)', marginBottom: '2px' }}>
+                                    Criar Personalizado
+                                </h3>
+                                <p className="text-secondary" style={{ fontSize: 'var(--font-size-xs)' }}>
+                                    Monte seu treino do zero
+                                </p>
+                            </div>
+                        </Card>
+                    </div>
                 </section>
             )}
 

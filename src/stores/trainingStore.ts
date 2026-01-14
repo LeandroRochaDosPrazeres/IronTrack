@@ -49,6 +49,9 @@ interface TrainingState {
     addSet: (exerciseId: string) => void
     removeSet: (exerciseId: string, setIndex: number) => void
 
+    // Add Exercise on the fly
+    addExerciseToWorkout: (exercise: any) => void
+
     // Timer
     startRestTimer: (seconds: number) => void
     stopRestTimer: () => void
@@ -269,6 +272,50 @@ export const useTrainingStore = create<TrainingState>()(
                             .filter((_, i) => i !== setIndex)
                             .map((s, i) => ({ ...s, setNumber: i + 1 }))
                     }
+                }))
+            },
+
+            addExerciseToWorkout: (exercise: any) => {
+                const { exercises, sets } = get()
+
+                // If already added, just switch to it?
+                // Or allow duplicates? For simplicity, avoid duplicates for now or logic gets complex
+                const existingIndex = exercises.findIndex(e => e.exercise_id === exercise.id)
+                if (existingIndex >= 0) {
+                    set({ currentExerciseIndex: existingIndex })
+                    return
+                }
+
+                const newTemplateExercise: TemplateExercise = {
+                    id: generateId(),
+                    template_id: 'quick-start', // Dummy
+                    exercise_id: exercise.id,
+                    order_index: exercises.length,
+                    rest_seconds: 90,
+                    notes: null,
+                    target_sets: 3,
+                    target_reps: '10',
+                    set_type: 'normal'
+                }
+
+                const initialSets: ActiveSet[] = Array.from({ length: 3 }, (_, i) => ({
+                    exerciseId: exercise.id,
+                    setNumber: i + 1,
+                    weight: null,
+                    reps: null,
+                    rpe: null,
+                    rir: null,
+                    setType: 'normal',
+                    completed: false
+                }))
+
+                set((state) => ({
+                    exercises: [...state.exercises, newTemplateExercise],
+                    sets: {
+                        ...state.sets,
+                        [exercise.id]: initialSets
+                    },
+                    currentExerciseIndex: state.exercises.length // Switch to newly added
                 }))
             },
 

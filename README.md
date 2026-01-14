@@ -1,152 +1,126 @@
-# IronTrack Ultra Professional V1
+# 🏋️‍♂️ IronTrack Ultra Professional
 
-A ferramenta de musculação para iOS, operando como PWA (Progressive Web App).
+**IronTrack Ultra** é uma aplicação de musculação de alta performance desenvolvida para atletas que buscam precisão no acompanhamento de seus treinos. Projetada como um **PWA (Progressive Web App)**, ela oferece a experiência fluida de um app nativo iOS/Android com a flexibilidade de uma aplicação web moderna.
 
-## 🚀 Features
+---
 
-- **Gestão de Treinos**: Hierarquia Programa > Fichas > Exercícios > Séries
-- **Modo Treino**: Interface otimizada com cronômetro inteligente
-- **Calculadora de Anilhas**: Calcula combinação de anilhas para peso desejado
-- **Analytics**: Gráficos de progressão e mapa de calor muscular
-- **Offline-First**: Funciona sem internet com sincronização automática
-- **PWA**: Instalável como app nativo no iOS
+## 🌟 Diferenciais e Proposta
+O IronTrack Ultra não é apenas um diário de treino; é uma ferramenta de otimização de performance. Com foco em **Offline-First**, o app garante que você nunca perca um registro, mesmo no subsolo de uma academia sem sinal.
 
-## 📱 Tech Stack
+### Principais Pilares:
+- **Agilidade**: Inicie treinos em segundos com a função *Quick Start*.
+- **Inteligência**: Analytics baseado em volume total e mapa de calor de recuperação muscular.
+- **Resiliência**: Sincronização automática com Supabase assim que a conexão retorna.
 
-- React 18 + TypeScript
-- Vite + PWA Plugin
-- Supabase (Auth + Database)
-- Zustand (State)
-- Dexie (IndexedDB)
-- Recharts
+---
 
-## 🛠️ Setup
+## 🚀 Funcionalidades Detalhadas
 
-1. Clone o repositório
-2. Copie `.env.example` para `.env` e configure:
-   ```
-   VITE_SUPABASE_URL=your-supabase-url
-   VITE_SUPABASE_ANON_KEY=your-anon-key
-   ```
-3. Instale dependências:
-   ```bash
-   npm install
-   ```
-4. Rode o servidor de desenvolvimento:
-   ```bash
-   npm run dev
-   ```
+### 📋 Gestão de Treinos
+- **Hierarquia Estruturada**: Organize seu progresso em Programas, Fichas (A, B, C) e Exercícios.
+- **Carga de Exemplos**: Carregue instantaneamente programas clássicos como **PPL (Push/Pull/Legs)** para começar sem demora.
 
-## 🗄️ Supabase Setup
+### ⚡ Modo Treino (Experience)
+- **Cronômetro de Descanso Inteligente**: Ativa automaticamente após cada série, com notificações visuais e hápticas.
+- **Calculadora de Anilhas**: Esqueça as contas mentais. O app indica as anilhas exatas para cada lado da barra.
+- **Histórico em Tempo Real**: Veja suas últimas cargas e repetições diretamente na tela de execução para garantir a progressão de carga.
+- **Adição On-the-fly**: Adicione ou substitua exercícios durante o treino ativo.
 
-Execute o seguinte SQL no Supabase para criar as tabelas:
+### 📊 Analytics & Biofeedback
+- **Mapa de Calor Muscular**: Visualize quais músculos estão fadigados e quais já se recuperaram baseado no tempo desde o último estímulo.
+- **Frequência Muscular**: Gráficos que mostram a distribuição do seu volume de treino semanal/mensal.
+- **Estatísticas de Engajamento**: Acompanhe seus *Streaks* (dias seguidos) e treinos realizados no mês diretamente no Dashboard.
 
-```sql
--- Profiles
-CREATE TABLE profiles (
-  id UUID PRIMARY KEY REFERENCES auth.users(id),
-  name TEXT,
-  avatar_url TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
+### 👤 Perfil & Social
+- **Autenticação Pessoal**: Login seguro via E-mail/Senha com Supabase.
+- **Compartilhamento**: Gere mensagens rápidas de resumo do seu treino para compartilhar em redes sociais ou com seu treinador.
 
--- Programs
-CREATE TABLE programs (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES profiles(id),
-  name TEXT NOT NULL,
-  description TEXT,
-  is_active BOOLEAN DEFAULT false,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
+---
 
--- Workout Templates
-CREATE TABLE workout_templates (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  program_id UUID REFERENCES programs(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  day_of_week INTEGER,
-  order_index INTEGER,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
+## 📖 Guia de Uso (Manual do Usuário)
 
--- Exercises
-CREATE TABLE exercises (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES profiles(id),
-  name TEXT NOT NULL,
-  muscle_groups TEXT[],
-  equipment TEXT,
-  movement_pattern TEXT,
-  image_url TEXT,
-  instructions TEXT,
-  is_custom BOOLEAN DEFAULT false
-);
+1.  **Dashboard**: Ao abrir o app, você verá seu progresso mensal. Se for seu primeiro acesso, use o "Quick Start" para começar um treino livre ou "Carregar Exemplo" para uma estrutura pronta.
+2.  **Executando o Treino**: 
+    - Digite o **Peso (KG)** e as **Repetições**.
+    - Ao marcar o check (✅), o cronômetro de descanso aparecerá.
+    - Se precisar calcular as anilhas, toque no ícone de peso ao lado do campo de KG.
+3.  **Finalizando**: Após concluir todos os exercícios, toque em "Finalizar". Seus dados serão salvos localmente e sincronizados com a nuvem.
+4.  **Análise**: Visite a aba "Analytics" para ver seu Mapa de Calor Muscular e ajustar seu próximo treino baseado na recuperação real dos seus músculos.
 
--- Template Exercises
-CREATE TABLE template_exercises (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  template_id UUID REFERENCES workout_templates(id) ON DELETE CASCADE,
-  exercise_id UUID REFERENCES exercises(id),
-  order_index INTEGER,
-  rest_seconds INTEGER DEFAULT 90,
-  notes TEXT,
-  target_sets INTEGER DEFAULT 3,
-  target_reps TEXT DEFAULT '8-12',
-  set_type TEXT DEFAULT 'normal'
-);
+---
 
--- Workout Sessions
-CREATE TABLE workout_sessions (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES profiles(id),
-  template_id UUID REFERENCES workout_templates(id),
-  started_at TIMESTAMPTZ DEFAULT NOW(),
-  finished_at TIMESTAMPTZ,
-  notes TEXT,
-  energy_level INTEGER,
-  total_volume DECIMAL
-);
+## 💻 Tech Stack (Backend & Frontend)
 
--- Set Logs
-CREATE TABLE set_logs (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  session_id UUID REFERENCES workout_sessions(id) ON DELETE CASCADE,
-  exercise_id UUID REFERENCES exercises(id),
-  set_number INTEGER,
-  weight DECIMAL,
-  reps INTEGER,
-  rpe DECIMAL,
-  rir INTEGER,
-  set_type TEXT,
-  completed_at TIMESTAMPTZ DEFAULT NOW()
-);
+- **Frontend**: React 18 + TypeScript + Tailwind CSS.
+- **Estado**: **Zustand** para gerenciamento de estado global e persistente.
+- **Banco de Dados Local**: **Dexie.js (IndexedDB)** para suporte offline robusto.
+- **Backend/Auth**: **Supabase** (PostgreSQL + Auth go-well).
+- **Gráficos**: **Recharts** para visualização de dados.
+- **Build**: **Vite** com plugin PWA integrado.
 
--- Enable RLS
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE programs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workout_templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE exercises ENABLE ROW LEVEL SECURITY;
-ALTER TABLE template_exercises ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workout_sessions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE set_logs ENABLE ROW LEVEL SECURITY;
+---
 
--- RLS Policies
-CREATE POLICY "Users can view own profile" ON profiles FOR SELECT USING (auth.uid() = id);
-CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
-CREATE POLICY "Users can view own programs" ON programs FOR ALL USING (auth.uid() = user_id);
-CREATE POLICY "Users can view own templates" ON workout_templates FOR ALL USING (program_id IN (SELECT id FROM programs WHERE user_id = auth.uid()));
-CREATE POLICY "Anyone can view system exercises" ON exercises FOR SELECT USING (user_id IS NULL OR user_id = auth.uid());
-CREATE POLICY "Users can manage own exercises" ON exercises FOR ALL USING (user_id = auth.uid());
-```
+## 🛠️ Instalação Local
 
-## 📲 Instalação no iOS
+1.  **Clone o projeto**:
+    ```bash
+    git clone https://github.com/usuario/irontrack-ultra.git
+    cd irontrack-ultra
+    ```
+2.  **Configurações de Ambiente**:
+    Crie um arquivo `.env` na raiz do projeto com suas credenciais do Supabase:
+    ```env
+    VITE_SUPABASE_URL=sua-url-do-supabase
+    VITE_SUPABASE_ANON_KEY=sua-chave-anon-do-supabase
+    ```
+3.  **Dependências**:
+    ```bash
+    npm install
+    ```
+4.  **Desenvolvimento**:
+    ```bash
+    npm run dev
+    ```
 
-1. Abra o app no Safari
-2. Toque no botão Compartilhar
-3. Selecione "Adicionar à Tela de Início"
-4. Toque em "Adicionar"
+---
 
-## 📄 License
+## 🌐 Hospedagem e Deploy
 
-MIT
+Para utilizar o IronTrack Ultra no seu celular ou na web com sincronização em nuvem, você precisa de um servidor seguro (HTTPS). O recomendado é utilizar a **Vercel**.
+
+### Opção A: Deploy Rápido (Via Vercel CLI)
+Ideal para testar agora mesmo sem precisar configurar o GitHub:
+1.  No terminal do projeto, execute: `npx vercel`
+2.  Siga as instruções, defina um nome para o projeto e dê enter em tudo.
+3.  Após o deploy, configure as **Environment Variables** (VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY) no painel da Vercel.
+
+### Opção B: Deploy Profissional (Via GitHub) - **Recomendado**
+1.  Suba este código para um repositório no seu GitHub.
+2.  Acesse [vercel.com](https://vercel.com) e conecte seu repositório.
+3.  A cada `git push`, seu app será atualizado automaticamente.
+
+---
+
+## 📲 Instalação como App (PWA)
+
+O IronTrack Ultra é um **PWA**, o que significa que ele pode ser instalado e rodar sem as barras do navegador, como um app nativo.
+
+> [!IMPORTANT]
+> A instalação só funciona se você acessar o app através de uma URL segura (`https://`).
+
+### No iOS (iPhone/iPad):
+1.  Abra o **Safari** e acesse a sua URL do deploy (ex: `https://seu-projeto.vercel.app`).
+2.  Toque no ícone de **Compartilhar** (quadrado com seta para cima).
+3.  Selecione **"Adicionar à Tela de Início"**.
+
+### No Android:
+1.  Abra o **Chrome** e acesse a URL.
+2.  Toque nos três pontos (canto superior direito) e selecione **"Instalar Aplicativo"**.
+
+---
+
+## 📄 Licença
+Distribuído sob a licença MIT. Veja `LICENSE` para mais informações.
+
+---
+*Desenvolvido com foco em performance e praticidade.*

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTrainingStore, useExerciseStore } from '@/stores'
-import { Button, Card, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, MinusIcon, WeightIcon } from '@/components/ui'
+import { Button, Card, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, MinusIcon, WeightIcon, Sheet, ListItem, SearchIcon } from '@/components/ui'
 import { RestTimer, PlateCalculator } from '@/components/training'
 
 export const Training: React.FC = () => {
@@ -20,20 +20,30 @@ export const Training: React.FC = () => {
         removeSet,
         endWorkout,
         cancelWorkout,
-        setTimerMinimized
+        setTimerMinimized,
+        addExerciseToWorkout
     } = useTrainingStore()
-    const { exercises: exerciseLib } = useExerciseStore()
+    const { exercises: exerciseLib, filteredExercises, setSearchQuery, searchQuery, loadExercises } = useExerciseStore()
 
     const [showPlateCalc, setShowPlateCalc] = useState(false)
     const [plateCalcWeight, setPlateCalcWeight] = useState(0)
+    const [showAddExerciseSheet, setShowAddExerciseSheet] = useState(false)
 
+    // Load exercises if library is empty
+    useEffect(() => {
+        if (exerciseLib.length === 0) {
+            loadExercises()
+        }
+    }, [exerciseLib.length, loadExercises])
+
+    // Redirect if no workout active
     useEffect(() => {
         if (!isWorkoutActive) {
             navigate('/')
         }
     }, [isWorkoutActive, navigate])
 
-    if (!isWorkoutActive || exercises.length === 0) {
+    if (!isWorkoutActive) {
         return null
     }
 
@@ -42,6 +52,11 @@ export const Training: React.FC = () => {
     const currentSets = sets[currentTemplateExercise?.exercise_id] || []
 
     const handleEndWorkout = async () => {
+        if (exercises.length === 0) {
+            cancelWorkout()
+            navigate('/')
+            return
+        }
         if (confirm('Deseja finalizar o treino?')) {
             await endWorkout()
             navigate('/')
@@ -60,6 +75,12 @@ export const Training: React.FC = () => {
         setShowPlateCalc(true)
     }
 
+    const handleAddExercise = (exercise: any) => {
+        addExerciseToWorkout(exercise)
+        setShowAddExerciseSheet(false)
+        setSearchQuery('')
+    }
+
     const triggerHaptic = () => {
         if ('vibrate' in navigator) {
             navigator.vibrate(30)
@@ -69,6 +90,66 @@ export const Training: React.FC = () => {
     // Show rest timer if active and not minimized
     if (restTimerActive && !isTimerMinimized) {
         return <RestTimer onClose={() => setTimerMinimized(true)} />
+    }
+
+    // Empty State (No exercises in workout)
+    if (exercises.length === 0) {
+        return (
+            <div className="page" style={{ paddingTop: '100px', textAlign: 'center' }}>
+                <div style={{ marginBottom: 'var(--spacing-xl)' }}>
+                    <h2 style={{ fontSize: 'var(--font-size-2xl)', marginBottom: 'var(--spacing-md)' }}>
+                        Treino Pronto
+                    </h2>
+                    <p className="text-secondary">
+                        Adicione exercícios para começar seu treino.
+                    </p>
+                </div>
+
+                <Button onClick={() => setShowAddExerciseSheet(true)}>
+                    <PlusIcon size={20} />
+                    Adicionar Exercício
+                </Button>
+
+                <Button
+                    variant="ghost"
+                    onClick={handleCancelWorkout}
+                    style={{ marginTop: 'var(--spacing-lg)', color: 'var(--color-error)' }}
+                >
+                    Cancelar
+                </Button>
+
+                <Sheet isOpen={showAddExerciseSheet} onClose={() => { setShowAddExerciseSheet(false); setSearchQuery(''); }}>
+                    <div style={{ padding: 'var(--spacing-md)' }}>
+                        <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Adicionar Exercício</h3>
+                        <div style={{ position: 'relative', marginBottom: 'var(--spacing-md)' }}>
+                            <SearchIcon size={20} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }} />
+                            <input
+                                className="input"
+                                placeholder="Buscar exercício..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                style={{ paddingLeft: '40px' }}
+                            />
+                        </div>
+                        <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                            <ul className="list">
+                                {filteredExercises.slice(0, 50).map((exercise) => (
+                                    <li key={exercise.id}>
+                                        <ListItem
+                                            title={exercise.name}
+                                            subtitle={exercise.muscle_groups.join(', ')}
+                                            onClick={() => handleAddExercise(exercise)}
+                                            showArrow={false}
+                                            action={<PlusIcon size={20} className="text-accent" />}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                </Sheet>
+            </div>
+        )
     }
 
     return (
@@ -295,27 +376,38 @@ export const Training: React.FC = () => {
             </Card>
 
             {/* Add/Remove Set */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--spacing-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--spacing-md)', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--spacing-md)' }}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                            if (currentSets.length > 1) {
+                                removeSet(currentTemplateExercise.exercise_id, currentSets.length - 1)
+                            }
+                        }}
+                        disabled={currentSets.length <= 1}
+                    >
+                        <MinusIcon size={18} />
+                        Remover Série
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => addSet(currentTemplateExercise.exercise_id)}
+                    >
+                        <PlusIcon size={18} />
+                        Adicionar Série
+                    </Button>
+                </div>
+
                 <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                        if (currentSets.length > 1) {
-                            removeSet(currentTemplateExercise.exercise_id, currentSets.length - 1)
-                        }
-                    }}
-                    disabled={currentSets.length <= 1}
-                >
-                    <MinusIcon size={18} />
-                    Remover Série
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => addSet(currentTemplateExercise.exercise_id)}
+                    variant="secondary"
+                    onClick={() => setShowAddExerciseSheet(true)}
+                    style={{ marginTop: 'var(--spacing-sm)' }}
                 >
                     <PlusIcon size={18} />
-                    Adicionar Série
+                    Adicionar Outro Exercício
                 </Button>
             </div>
 
@@ -325,6 +417,38 @@ export const Training: React.FC = () => {
                 onClose={() => setShowPlateCalc(false)}
                 targetWeight={plateCalcWeight}
             />
+
+            {/* Exercise Sheet (Shared) */}
+            <Sheet isOpen={showAddExerciseSheet} onClose={() => { setShowAddExerciseSheet(false); setSearchQuery(''); }}>
+                <div style={{ padding: 'var(--spacing-md)' }}>
+                    <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Adicionar Exercício</h3>
+                    <div style={{ position: 'relative', marginBottom: 'var(--spacing-md)' }}>
+                        <SearchIcon size={20} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }} />
+                        <input
+                            className="input"
+                            placeholder="Buscar exercício..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            style={{ paddingLeft: '40px' }}
+                        />
+                    </div>
+                    <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                        <ul className="list">
+                            {filteredExercises.slice(0, 50).map((exercise) => (
+                                <li key={exercise.id}>
+                                    <ListItem
+                                        title={exercise.name}
+                                        subtitle={exercise.muscle_groups.join(', ')}
+                                        onClick={() => handleAddExercise(exercise)}
+                                        showArrow={false}
+                                        action={<PlusIcon size={20} className="text-accent" />}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            </Sheet>
         </div>
     )
 }
