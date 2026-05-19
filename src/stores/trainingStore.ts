@@ -24,7 +24,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { db, generateId } from '@/lib/db'
-import type { WorkoutSession, SetLog, TemplateExercise } from '@/types'
+import type { WorkoutSession, SetLog, TemplateExercise, Exercise } from '@/types'
 
 /**
  * ActiveSet - A single set being tracked during a workout.
@@ -199,9 +199,9 @@ interface TrainingState {
     /**
      * Add an unplanned exercise to the current workout.
      * Creates a TemplateExercise and initializes 3 sets with standard configuration.
-     * @param {any} exercise - Exercise object to add
+     * @param {Exercise} exercise - Exercise object to add
      */
-    addExerciseToWorkout: (exercise: any) => void
+    addExerciseToWorkout: (exercise: Exercise) => void
 
     // Rest timer control
     /**
@@ -464,7 +464,7 @@ export const useTrainingStore = create<TrainingState>()(
                 }))
             },
 
-            addExerciseToWorkout: (exercise: any) => {
+            addExerciseToWorkout: (exercise: Exercise) => {
                 const { exercises } = get()
 
                 // If already added, just switch to it?

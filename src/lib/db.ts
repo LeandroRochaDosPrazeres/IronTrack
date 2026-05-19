@@ -143,7 +143,7 @@ class IronTrackDB extends Dexie {
      * await db.programs.add(newProgram)
      * await db.addPendingSync('programs', 'create', newProgram)
      */
-    async addPendingSync(table: string, action: 'create' | 'update' | 'delete', data: unknown) {
+    async addPendingSync(table: string, action: 'create' | 'update' | 'delete', data: unknown): Promise<void> {
         await this.pendingSync.add({
             id: crypto.randomUUID(),
             table,
@@ -167,7 +167,7 @@ class IronTrackDB extends Dexie {
      *   await syncToSupabase(op)
      * }
      */
-    async getPendingSync() {
+    async getPendingSync(): Promise<Array<{ id: string; table: string; action: 'create' | 'update' | 'delete'; data: unknown; createdAt: number }>> {
         return this.pendingSync.orderBy('createdAt').toArray()
     }
 
@@ -183,7 +183,7 @@ class IronTrackDB extends Dexie {
      * // After syncing to Supabase succeeds
      * await db.clearPendingSync(['uuid-1', 'uuid-2'])
      */
-    async clearPendingSync(ids: string[]) {
+    async clearPendingSync(ids: string[]): Promise<void> {
         await this.pendingSync.bulkDelete(ids)
     }
 }
@@ -201,4 +201,4 @@ export const db = new IronTrackDB()
  * @example
  * const newId = generateId() // "550e8400-e29b-41d4-a716-446655440000"
  */
-export const generateId = () => crypto.randomUUID()
+export const generateId = (): string => crypto.randomUUID()

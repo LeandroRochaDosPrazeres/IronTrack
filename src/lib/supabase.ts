@@ -64,7 +64,7 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
  * )
  * if (error) console.error('Signup failed:', error.message)
  */
-export const signUpWithEmail = async (email: string, password: string, name: string, age: string) => {
+export const signUpWithEmail = async (email: string, password: string, name: string, age: string): Promise<{ data: any; error: any }> => {
     const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -98,7 +98,7 @@ export const signUpWithEmail = async (email: string, password: string, name: str
  *   console.log('Logged in as:', data.user.email)
  * }
  */
-export const signInWithEmail = async (email: string, password: string) => {
+export const signInWithEmail = async (email: string, password: string): Promise<{ data: any; error: any }> => {
     const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password
@@ -121,7 +121,7 @@ export const signInWithEmail = async (email: string, password: string) => {
  *   navigate('/login')
  * }
  */
-export const signOut = async () => {
+export const signOut = async (): Promise<{ error: any }> => {
     const { error } = await supabase.auth.signOut()
     return { error }
 }
@@ -144,7 +144,7 @@ export const signOut = async () => {
  *   console.log('Not logged in')
  * }
  */
-export const getCurrentUser = async () => {
+export const getCurrentUser = async (): Promise<any | null> => {
     const { data: { user } } = await supabase.auth.getUser()
     return user
 }
@@ -175,6 +175,6 @@ export const getCurrentUser = async () => {
  * // Later, to stop listening:
  * unsubscribe()
  */
-export const onAuthStateChange = (callback: (event: string, session: unknown) => void) => {
+export const onAuthStateChange = (callback: (event: string, session: unknown) => void): { data: { subscription: { unsubscribe: () => void } } } => {
     return supabase.auth.onAuthStateChange(callback)
 }

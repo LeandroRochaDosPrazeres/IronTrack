@@ -19,6 +19,7 @@
 import React, { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from '@/components/layout'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Home, Workouts, ProgramDetail, Training, Analytics, Profile } from '@/pages'
 import { useAuthStore, useExerciseStore } from '@/stores'
 import { supabase } from '@/lib/supabase'
@@ -79,28 +80,30 @@ const App: React.FC = () => {
     }, [loadExercises])
 
     return (
-        <BrowserRouter>
-            <Routes>
-                {/* Training page is a dedicated fullscreen route without layout/tab bar */}
-                <Route path="/training" element={<Training />} />
-                
-                {/* All other pages use Layout which includes the bottom tab navigation */}
-                <Route
-                    path="*"
-                    element={
-                        <Layout>
-                            <Routes>
-                                <Route path="/" element={<Home />} />
-                                <Route path="/workouts" element={<Workouts />} />
-                                <Route path="/workouts/:programId" element={<ProgramDetail />} />
-                                <Route path="/analytics" element={<Analytics />} />
-                                <Route path="/profile" element={<Profile />} />
-                            </Routes>
-                        </Layout>
-                    }
-                />
-            </Routes>
-        </BrowserRouter>
+        <ErrorBoundary>
+            <BrowserRouter>
+                <Routes>
+                    {/* Training page is a dedicated fullscreen route without layout/tab bar */}
+                    <Route path="/training" element={<Training />} />
+                    
+                    {/* All other pages use Layout which includes the bottom tab navigation */}
+                    <Route
+                        path="*"
+                        element={
+                            <Layout>
+                                <Routes>
+                                    <Route path="/" element={<Home />} />
+                                    <Route path="/workouts" element={<Workouts />} />
+                                    <Route path="/workouts/:programId" element={<ProgramDetail />} />
+                                    <Route path="/analytics" element={<Analytics />} />
+                                    <Route path="/profile" element={<Profile />} />
+                                </Routes>
+                            </Layout>
+                        }
+                    />
+                </Routes>
+            </BrowserRouter>
+        </ErrorBoundary>
     )
 }
 
